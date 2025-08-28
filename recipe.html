@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Culinary Compass - Premium Recipe Finder</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10B981;
+            --primary-dark: #059669;
+            --secondary: #F59E0B;
+            --accent: #EF4444;
+            --dark: #1F2937;
+            --light: #F9FAFB;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+            color: #334155;
+            min-height: 100vh;
+        }
+        .font-display {
+            font-family: 'Playfair Display', serif;
+        }
+        .fade-in {
+            animation: fadeIn 0.6s ease-in-out forwards;
+        }
+        .slide-up {
+            animation: slideUp 0.5s ease-out forwards;
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+        }
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .category-filter {
+            transition: all 0.3s ease;
+        }
+        .category-filter:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        .loading-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+        }
+        .hero-pattern {
+            background-color: #0a7b53;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes slideUp {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }  
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .ingredient-list li {
+            position: relative;
+            padding-left: 1.5rem;
+            margin-bottom: 0.5rem;
+        }
+        .ingredient-list li::before {
+            content: "•";
+            color: var(--primary);
+            font-weight: bold;
+            position: absolute;
+            left: 0;
+        }
+        .instruction-list li {
+            counter-increment: step-counter;
+            margin-bottom: 1.5rem;
+            padding-left: 2.5rem;
+            position: relative;
+        }
+        .instruction-list li::before {
+            content: counter(step-counter);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            font-weight: bold;
+            border-radius: 50%;
+            width: 2rem;
+            height: 2rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+        .floating-action {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }  
+        .search-glow {
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1);
+        }
+        .search-glow:focus {
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.3);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .recipe-image {
+            transition: transform 0.5s ease;
+        }
+        .recipe-card:hover .recipe-image {
+            transform: scale(1.05);
+        }
+        .stagger-item {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        .feature-highlight {
+            position: relative;
+        }
+        .feature-highlight::after {
+            content: "";
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            opacity: 0.3;
+            border-radius: 4px;
+        }
+        .nutrition-bar {
+            height: 8px;
+            border-radius: 4px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+        .nutrition-fill {
+            height: 100%;
+            border-radius: 4px;
+        }
+        .carbs-fill {
+            background: linear-gradient(90deg, #10B981, #34D399);
+        }
+        .protein-fill {
+            background: linear-gradient(90deg, #3B82F6, #60A5FA);
+        }
+        .fat-fill {
+            background: linear-gradient(90deg, #F59E0B, #FBBF24);
+        }
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%;
+            height: 0;
+            overflow: hidden;
+            border-radius: 12px;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .video-play-button {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 70px;
+            height: 70px;
+            background: rgba(239, 68, 68, 0.8);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .video-play-button:hover {
+            background: rgba(239, 68, 68, 1);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        .video-play-button i {
+            color: white;
+            font-size: 24px;
+            margin-left: 4px;
+        }
+        .auth-form {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+        .form-tab {
+            cursor: pointer;
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        .form-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+        .social-login {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .social-login:hover {
+            border-color: var(--primary);
+            background: #f0fdf4;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div id="root"></div>
+    <script type="text/babel">
+        const mockRecipes = [
+            {
+                id: 1,
+                title: "Classic Margherita Pizza",
+                image: "https://images.unsplash.com/photo-1604068549290-dea0e4a305ca?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NHx8bWFyZ2hlcml0YSUyMHBpenphfGVufDB8fDB8fHww&auto=format&fit=crop&w=500&q=60",
+                category: "Italian",
+                ingredients: [
+                    "1 pizza dough",
+                    "1/2 cup tomato sauce",
+                    "2 cups fresh mozzarella cheese",
+                    "Fresh basil leaves",
+                    "2 tbsp olive oil",
+                    "Salt to taste"
+                ],
+                instructions: [
+                    "Preheat oven to 475°F (245°C).",
+                    "Roll out pizza dough on a floured surface.",
+                    "Spread tomato sauce evenly over the dough.",
+                    "Add slices of mozzarella cheese.",
+                    "Bake for 12-15 minutes until crust is golden.",
+                    "Garnish with fresh basil and drizzle with olive oil before serving."
+                ],
+                cookingTime: 30,
+                difficulty: "Medium",
+                rating: 4.8,
+                calories: 285,
+                nutrition: {
+                    carbs: 45,
+                    protein: 12,
+                    fat: 8
+                },
+                videoId: "NozFOtgqLpc"
+            },
+            {
+                id: 2,
+                title: "Vegetable Stir Fry",
+                image: "https://images.unsplash.com/photo-1626700051175-6818013e1d4f?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MTB8fHN0aXIlMjBmcnl8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60",
+                category: "Asian",
+                ingredients: [
+                    "2 cups mixed vegetables (bell peppers, broccoli, carrots)",
+                    "1 tbsp ginger, minced",
+                    "2 cloves garlic, minced",
+                    "2 tbsp soy sauce",
+                    "1 tbsp sesame oil",
+                    "1 tsp chili flakes (optional)"
+                ],
+                instructions: [
+                    "Heat oil in a wok or large pan over high heat.",
+                    "Add ginger and garlic, stir for 30 seconds.",
+                    "Add vegetables and stir fry for 5-7 minutes until crisp tender.",
+                    "Add soy sauce and chili flakes, toss to combine.",
+                    "Serve hot with rice or noodles."
+                ],
+                cookingTime: 20,
+                difficulty: "Easy",
+                rating: 4.3,
+                calories: 180,
+                nutrition: {
+                    carbs: 25,
+                    protein: 6,
+                    fat: 7
+                },
+                videoId: "UMPOIuq23Aw"
+            },
+            {
+                id: 3,
+                title: "Chicken Tikka Masala",
+                image: "https://images.unsplash.com/photo-1565557623262-b51c2513a641?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8NXx8Y2hpY2tlbiUyMHRpa2thJTIwbWFzYWxhfGVufDB8fDB8fHww&auto=format&fit=crop&w=500&q=60",
+                category: "Indian",
+                ingredients: [
+                    "500g chicken breast, cubed",
+                    "1 cup yogurt",
+                    "2 tbsp tikka masala paste",
+                    "1 onion, finely chopped",
+                    "2 cloves garlic, minced",
+                    "1 tbsp ginger, grated",
+                    "1 cup tomato puree",
+                    "1/2 cup cream",
+                    "2 tbsp oil",
+                    "Salt to taste"
+                ],
+                instructions: [
+                    "Marinate chicken in yogurt and 1 tbsp tikka masala paste for 30 minutes.",
+                    "Heat oil in a pan and sauté onions until golden.",
+                    "Add garlic and ginger, cook for 1 minute.",
+                    "Add remaining tikka masala paste and cook for 2 minutes.",
+                    "Add tomato puree and cook for 5 minutes.",
+                    "Add marinated chicken and cook until done.",
+                    "Stir in cream and simmer for 5 minutes.",
+                    "Garnish with cilantro and serve with rice or naan."
+                ],
+                cookingTime: 45,
+                difficulty: "Medium",
+                rating: 4.7,
+                calories: 320,
+                nutrition: {
+                    carbs: 12,
+                    protein: 25,
+                    fat: 18
+                },
+                videoId: "b0ZAFjn1zAk"
+            },
+            {
+                id: 4,
+                title: "Chocolate Chip Cookies",
+                image: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8MjB8fGNvb2tpZXN8ZW58MHx8MHx8fDA%3D&auto=format&fit=crop&w=500&q=60",
+                category: "Dessert",
+                ingredients: [
+                    "2 1/4 cups all-purpose flour",
+                    "1 tsp baking soda",
+                    "1 cup butter, softened",
+                    "3/4 cup granulated sugar",
+                    "3/4 cup brown sugar",
+                    "2 large eggs",
+                    "2 cups chocolate chips"
+                ],
+                instructions: [
+                    "Preheat oven to 375°F (190°C).",
+                    "In a small bowl, mix flour and baking soda.",
+                    "In a large bowl, cream butter and sugars until smooth.",
+                    "Beat in eggs one at a time, then gradually add flour mixture.",
+                    "Stir in chocolate chips.",
+                    "Drop by rounded tablespoon onto ungreased baking sheets.",
+                    "Bake for 9-11 minutes until golden brown."
+                ],
+                cookingTime: 25,
+                difficulty: "Easy",
+                rating: 4.9,
+                calories: 148,
+                nutrition: {
+                    carbs: 20,
+                    protein: 2,
+                    fat: 7
+                },
+                videoId: "3vUtRRZG0xY"
+            },
+            {
+                id: 5,
+                title: "Vegetable Biryani",
+                image: "https://images.unsplash.com/photo-1631515243349-e0cb75fb8d3a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dmVnZXRhYmxlJTIwYmlyeWFuaXxlbnwwfHwwfHx8MA%3D%3D&auto=format&fit=crop&w=500&q=60",
+                category: "Indian",
+                ingredients: [
+                    "2 cups basmati rice",
+                    "2 cups mixed vegetables (carrots, peas, beans, cauliflower)",
+                    "1 large onion, sliced",
+                    "2 tomatoes, chopped",
+                    "1/2 cup yogurt",
+                    "2 tbsp biryani masala",
+                    "1 tbsp ginger-garlic paste",
+                    "Whole spices (cinnamon, cardamom, cloves)",
+                    "2 tbsp ghee or oil",
+                    "Fresh cilantro and mint for garnish"
+                ],
+                instructions: [
+                    "Soak rice for 30 minutes, then cook until 70% done.",
+                    "Heat ghee in a pan and sauté onions until golden brown.",
+                    "Add whole spices and ginger-garlic paste, cook for 1 minute.",
+                    "Add vegetables and cook for 5 minutes.",
+                    "Add tomatoes, yogurt, and biryani masala, cook for 5 more minutes.",
+                    "Layer rice and vegetable mixture in a heavy-bottomed pan.",
+                    "Cover and cook on low heat for 20 minutes.",
+                    "Garnish with fried onions, cilantro, and mint before serving."
+                ],
+                cookingTime: 60,
+                difficulty: "Medium",
+                rating: 4.6,
+                calories: 380,
+                nutrition: {
+                    carbs: 65,
+                    protein: 8,
+                    fat: 10
+                },
+                videoId: "Z4hvzSstsnI"
+            },
+    	    {
+    		id: 6,
+    		title: "Pancakes",
+    		image: "https://thafd.bing.com/th/id/OIP.GrqkIEZugR8BxYeEdn_hKQHaE8?w=280&h=187&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    		category: "Dessert",
+    		ingredients: [
+       		   "1 cup all-purpose flour",
+        	   "2 tbsp sugar",
+                   "1 tsp baking powder",
+                   "1 cup milk",
+                   "1 large egg",
+                   "2 tbsp melted butter",
+        	   "Pinch of salt"
+    	   	],
+    		instructions: [
+        	   "Mix flour, sugar, baking powder, and salt in a bowl.",
+        	   "Whisk milk, egg, and butter together.",
+        	   "Combine wet and dry ingredients until smooth.",
+        	   "Heat a skillet and pour batter to form pancakes.",
+        	   "Cook until bubbles form, then flip and cook until golden brown.",
+        	   "Serve with syrup or fruit."
+    		],
+    		cookingTime: 20,
+    		difficulty: "Easy",
+    		rating: 4.7,
+    		calories: 200,
+    		nutrition: {
+        		carbs: 30,
+        		protein: 6,
+        		fat: 7
+    		},
+    		videoId: "qE5ycgqswGY"
+	},
+	{
+    	id: 7,
+    	title: "Spaghetti Carbonara",
+    	image: "https://thafd.bing.com/th/id/OIP.-L2zuKj5SBswlGEfZetZqgHaJ4?w=182&h=243&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    	category: "Italian",
+    	ingredients: [
+        	"400g spaghetti",
+        	"150g pancetta",
+        	"2 large eggs",
+        	"1 cup grated Parmesan cheese",
+        	"2 cloves garlic, minced",
+        	"Salt and black pepper to taste"
+    	],
+    	instructions: [
+        	"Cook spaghetti until al dente, reserve some pasta water.",
+        	"Cook pancetta with garlic until crispy.",
+        	"Whisk eggs and Parmesan cheese together.",
+        	"Add spaghetti to pancetta, remove from heat.",
+        	"Stir in egg mixture quickly, adding pasta water if needed.",
+        	"Season with black pepper and serve."
+    	],
+    	cookingTime: 25,
+    	difficulty: "Medium",
+    	rating: 4.8,
+    	calories: 350,
+    	nutrition: {
+        	carbs: 45,
+        	protein: 18,
+        	fat: 12
+    	},
+    	videoId: "3AAdKl1UYZs"
+	},
+{
+    id: 8,
+    title: "Beef Tacos",
+    image: "https://thafd.bing.com/th/id/OIP.XeUXkrNUuBSfnx8j3Wx7QgHaLs?w=182&h=289&c=7&r=0&o=5&cb=thfc1&dpr=1.3&pid=1.7",
+    category: "Mexican",
+    ingredients: [
+        "500g ground beef",
+        "1 packet taco seasoning",
+        "1 cup lettuce, shredded",
+        "1 cup cheddar cheese, grated",
+        "1 cup diced tomatoes",
+        "Taco shells"
+    ],
+    instructions: [
+        "Cook ground beef in a skillet until browned.",
+        "Add taco seasoning and water, simmer for 5 minutes.",
+        "Fill taco shells with beef, lettuce, cheese, and tomatoes.",
+        "Serve with salsa or sour cream."
+    ],
+    cookingTime: 20,
+    difficulty: "Easy",
+    rating: 4.5,
+    calories: 250,
+    nutrition: {
+        carbs: 20,
+        protein: 22,
+        fat: 12
+    },
+    videoId: "mUlipJl5iOQ"
+},
+{
+    id: 9,
+    title: "Caesar Salad",
+    image: "https://thafd.bing.com/th/id/OIP.y15fBcfMWDkZ1UBA0V4UqgHaJ4?w=182&h=243&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Salad",
+    ingredients: [
+        "1 head romaine lettuce, chopped",
+        "1/2 cup Caesar dressing",
+        "1 cup croutons",
+        "1/2 cup Parmesan cheese, grated",
+        "Black pepper to taste"
+    ],
+    instructions: [
+        "Toss lettuce with Caesar dressing in a large bowl.",
+        "Add croutons and Parmesan cheese.",
+        "Season with black pepper.",
+        "Serve chilled."
+    ],
+    cookingTime: 10,
+    difficulty: "Easy",
+    rating: 4.6,
+    calories: 180,
+    nutrition: {
+        carbs: 10,
+        protein: 5,
+        fat: 12
+    },
+    videoId: "A_W1qk316dM"
+},
+{
+    id: 10,
+    title: "Sushi Rolls",
+    image: "https://thafd.bing.com/th/id/OIP.IOBTwARaSh0Z90ndhyoWJwHaLH?w=118&h=180&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Japanese",
+    ingredients: [
+        "2 cups sushi rice",
+        "Nori seaweed sheets",
+        "1 cucumber, julienned",
+        "1 avocado, sliced",
+        "200g raw salmon or crab sticks",
+        "Soy sauce for dipping"
+    ],
+    instructions: [
+        "Cook and season sushi rice with vinegar, sugar, and salt.",
+        "Place nori sheet on a bamboo mat.",
+        "Spread rice evenly over nori, leaving edges free.",
+        "Add cucumber, avocado, and fish.",
+        "Roll tightly using the mat, then slice into pieces.",
+        "Serve with soy sauce."
+    ],
+    cookingTime: 40,
+    difficulty: "Hard",
+    rating: 4.9,
+    calories: 300,
+    nutrition: {
+        carbs: 50,
+        protein: 12,
+        fat: 8
+    },
+    videoId: "XKUSI8ElgRc"
+},
+{
+    id: 11,
+    title: "Butter Chicken",
+    image: "https://thafd.bing.com/th/id/OIP.oI_xfArqjxbr9sJXU3q73QHaJl?w=182&h=236&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "500g chicken",
+        "2 tbsp butter",
+        "1 cup tomato puree",
+        "1/2 cup cream",
+        "2 tsp garam masala",
+        "1 tbsp ginger-garlic paste",
+        "Salt and chili powder to taste"
+    ],
+    instructions: [
+        "Marinate chicken with spices and yogurt.",
+        "Cook chicken in butter until lightly browned.",
+        "Add tomato puree and cook for 10 minutes.",
+        "Stir in cream and simmer until thickened.",
+        "Serve with naan or rice."
+    ],
+    cookingTime: 40,
+    difficulty: "Medium",
+    rating: 4.8,
+    calories: 420,
+    nutrition: {
+        carbs: 10,
+        protein: 28,
+        fat: 25
+    },
+    videoId: "Hj_n77QoEKE"
+},
+{
+    id: 12,
+    title: "French Toast",
+    image: "https://thafd.bing.com/th/id/OIP.XQ0O2lhOoh8DpsRexWA4qQHaFy?w=182&h=203&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "French",
+    ingredients: [
+        "4 slices bread",
+        "2 large eggs",
+        "1/2 cup milk",
+        "1 tsp cinnamon",
+        "1 tbsp sugar",
+        "Butter for frying"
+    ],
+    instructions: [
+        "Whisk eggs, milk, sugar, and cinnamon together.",
+        "Dip bread slices in the mixture.",
+        "Fry in butter until golden brown on both sides.",
+        "Serve with syrup or fruits."
+    ],
+    cookingTime: 15,
+    difficulty: "Easy",
+    rating: 4.6,
+    calories: 250,
+    nutrition: {
+        carbs: 28,
+        protein: 8,
+        fat: 10
+    },
+    videoId: "Km7KRbKVu88"
+},
+
+{
+    id: 13,
+    title: "Falafel Wrap",
+    image: "https://thafd.bing.com/th/id/OIP.-LdlKqB5pj9edl5i5pnhNwHaLF?w=182&h=272&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Middle Eastern",
+    ingredients: [
+        "1 cup chickpeas",
+        "1 onion, chopped",
+        "2 cloves garlic",
+        "1 tsp cumin powder",
+        "1/4 cup parsley",
+        "Tortilla wraps",
+        "Tahini sauce"
+    ],
+    instructions: [
+        "Blend chickpeas, onion, garlic, and spices into a coarse paste.",
+        "Shape into balls and fry until golden.",
+        "Place falafel in wraps with veggies and tahini.",
+        "Roll and serve."
+    ],
+    cookingTime: 35,
+    difficulty: "Medium",
+    rating: 4.5,
+    calories: 320,
+    nutrition: {
+        carbs: 40,
+        protein: 12,
+        fat: 14
+    },
+    videoId: "vpBMrRXqGUI"
+},
+{
+    id: 14,
+    title: "Tom Yum Soup",
+    image: "https://thafd.bing.com/th/id/OIP.isCgSwA9y58oIvWKaOFbAAHaE8?w=284&h=189&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Thai",
+    ingredients: [
+        "4 cups chicken broth",
+        "200g shrimp",
+        "2 stalks lemongrass",
+        "1 tbsp fish sauce",
+        "1 cup mushrooms",
+        "1 tbsp chili paste",
+        "Lime juice and cilantro"
+    ],
+    instructions: [
+        "Boil chicken broth with lemongrass and mushrooms.",
+        "Add shrimp, fish sauce, and chili paste.",
+        "Simmer for 5 minutes.",
+        "Add lime juice and garnish with cilantro.",
+        "Serve hot."
+    ],
+    cookingTime: 25,
+    difficulty: "Medium",
+    rating: 4.7,
+    calories: 150,
+    nutrition: {
+        carbs: 8,
+        protein: 18,
+        fat: 5
+    },
+    videoId: "ZcGqfJSo5hU"
+},
+{
+    id: 15,
+    title: "Tomato Rice",
+    image: "https://thafd.bing.com/th/id/OIP.uagFbAoVjpk2fmDlZkSKTgHaHa?w=176&h=180&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "2 cups cooked rice",
+        "2 tbsp oil",
+        "1 tsp mustard seeds",
+        "1/2 tsp cumin seeds",
+        "1 onion, chopped",
+        "1/2 cup tomato puree",
+        "Salt and spices to taste"
+    ],
+    instructions: [
+        "Heat oil, add mustard and cumin seeds until they splutter.",
+        "Add onion, sauté until translucent.",
+        "Add tomato puree and spices, cook until oil separates.",
+        "Toss in cooked rice, mix well and heat through.",
+        "Serve hot."
+    ],
+    cookingTime: 20,
+    difficulty: "Easy",
+    rating: 4.5,
+    calories: 260,
+    nutrition: {
+        carbs: 45,
+        protein: 4,
+        fat: 7
+    },
+    videoId: "jhYFHtMaTrY"
+},
+{
+    id: 16,
+    title: "Pepper Chicken",
+    image: "https://thafd.bing.com/th/id/OIP.cG72cc3ullYJqxycgQCmmAHaHa?w=189&h=189&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "500g chicken, cut into pieces",
+        "2 tbsp black pepper powder",
+        "1 tbsp soy sauce",
+        "1 onion, sliced",
+        "2 tbsp oil",
+        "Salt to taste"
+    ],
+    instructions: [
+        "Marinate chicken with pepper, soy sauce, and salt for 15 minutes.",
+        "Heat oil, sauté onions until golden.",
+        "Add chicken and cook until sealed.",
+        "Add a little water, cover and simmer until cooked through.",
+        "Serve hot."
+    ],
+    cookingTime: 30,
+    difficulty: "Medium",
+    rating: 4.6,
+    calories: 330,
+    nutrition: {
+        carbs: 3,
+        protein: 28,
+        fat: 20
+    },
+    videoId: "cXLy9gUszjs"
+},
+{
+    id: 17,
+    title: "Gulab Jamun",
+    image: "https://thafd.bing.com/th/id/OIP.B32bansRI7RS3yfbUSEBNwHaHa?w=170&h=150&c=6&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Dessert",
+    ingredients: [
+        "1 cup milk powder",
+        "1/4 cup all-purpose flour",
+        "1/4 cup ghee (for dough)",
+        "Milk (as needed)",
+        "2 cups sugar",
+        "2 cups water",
+        "1 tsp cardamom powder",
+        "Oil or ghee for frying"
+    ],
+    instructions: [
+        "Make dough by mixing milk powder, flour, ghee and milk until a soft dough forms.",
+        "Roll into small smooth balls.",
+        "Prepare sugar syrup with water, sugar, and cardamom; keep warm.",
+        "Fry balls on low heat until golden brown.",
+        "Soak fried balls in warm syrup until they swell.",
+        "Serve warm."
+    ],
+    cookingTime: 40,
+    difficulty: "Medium",
+    rating: 4.8,
+    calories: 200,
+    nutrition: {
+        carbs: 28,
+        protein: 2,
+        fat: 8
+    },
+    videoId: "QFvd7u_YjVk"
+},
+{
+    id: 18,
+    title: "Kesari (Rava Kesari)",
+    image: "https://thafd.bing.com/th/id/OIP.jH2luCQjKIZG6jQUTsa2KgHaD4?w=275&h=180&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Dessert",
+    ingredients: [
+        "1 cup semolina (rava)",
+        "1 cup sugar",
+        "2 cups water",
+        "2 tbsp ghee",
+        "A pinch of saffron",
+        "A few cashews and raisins"
+    ],
+    instructions: [
+        "Heat ghee, roast semolina until aromatic.",
+        "Add water, saffron, and cook until semolina swells.",
+        "Stir in sugar, mix well.",
+        "Add fried cashews and raisins.",
+        "Serve warm."
+    ],
+    cookingTime: 25,
+    difficulty: "Easy",
+    rating: 4.7,
+    calories: 290,
+    nutrition: {
+        carbs: 55,
+        protein: 4,
+        fat: 8
+    },
+    videoId: "OGQ_E1HZ8AI"
+},
+{
+    id: 19,
+    title: "Sweet Pongal",
+    image: "https://thafd.bing.com/th/id/OIP.tR76De7Q0PLMCEUFkVI4EgHaE8?w=217&h=150&c=6&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "1 cup rice",
+        "1/2 cup moong dal",
+        "2 cups jaggery",
+        "3 cups water",
+        "2 tbsp ghee",
+        "A few cashews and raisins",
+        "1 tsp cardamom powder"
+    ],
+    instructions: [
+        "Cook rice and moong dal with water until mushy.",
+        "Add jaggery and ghee, stir until sugar dissolves.",
+        "Add cashews, raisins, and cardamom; mix well.",
+        "Serve warm."
+    ],
+    cookingTime: 40,
+    difficulty: "Medium",
+    rating: 4.8,
+    calories: 320,
+    nutrition: {
+        carbs: 60,
+        protein: 5,
+        fat: 10
+    },
+    videoId: "_aPxfbtdLfM"
+},
+{
+    id: 20,
+    title: "Ven Pongal",
+    image: "https://thafd.bing.com/th/id/OIP.VqkIvD_jNJTXRCQotzKOUQAAAA?w=358&h=195&c=7&r=0&o=7&cb=thfc1&dpr=1.3&pid=1.7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "1 cup rice",
+        "1/2 cup moong dal",
+        "4 cups water",
+        "2 tbsp ghee",
+        "1 tsp black peppercorns",
+        "1 tsp cumin seeds",
+        "1 tsp grated ginger",
+        "A few cashews"
+    ],
+    instructions: [
+        "Cook rice and dal with water until soft.",
+        "Heat ghee, add pepper, cumin, ginger, and cashews; sauté.",
+        "Stir into cooked rice-dal mixture.",
+        "Serve hot with chutney or sambar."
+    ],
+    cookingTime: 30,
+    difficulty: "Easy",
+    rating: 4.6,
+    calories: 280,
+    nutrition: {
+        carbs: 52,
+        protein: 6,
+        fat: 8
+    },
+    videoId: "lMwcpNq8eF0"
+},
+{
+    id: 21,
+    title: "Coriander Rice",
+    image: "https://tse4.mm.bing.net/th/id/OIP.EYicq6CasQAXSHIXyouiIQHaLF?cb=thfc1&pid=ImgDet&w=185&h=277&c=7&dpr=1.3&o=7&rm=3",
+    category: "Indian",
+    ingredients: [
+        "2 cups cooked rice",
+        "1 cup coriander leaves",
+        "2 green chilies",
+        "1 tsp ginger paste",
+        "2 cloves garlic",
+        "1 tbsp oil",
+        "Salt to taste"
+    ],
+    instructions: [
+        "Blend coriander, green chilies, ginger, and garlic into a smooth paste.",
+        "Heat oil, sauté paste briefly.",
+        "Add rice and salt, mix well until evenly coated.",
+        "Serve hot."
+    ],
+    cookingTime: 15,
+    difficulty: "Easy",
+    rating: 4.5,
+    calories: 240,
+    nutrition: {
+        carbs: 50,
+        protein: 4,
+        fat: 4
+    },
+    videoId: "-iqYPlzG6kY"
+}
+        ];
+        const allRecipes = [...mockRecipes];
+        const { useState, useEffect } = React;
+        const SearchBar = ({ placeholder, onSearch, value }) => {
+            const [query, setQuery] = useState(value || '');
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                onSearch(query);
+            };
+            useEffect(() => {
+                setQuery(value || '');
+            }, [value]);
+            return (
+                <form onSubmit={handleSubmit} className="w-full max-w-2xl mx-auto mb-8">
+                    <div className="relative flex items-center rounded-full overflow-hidden search-glow transition-all duration-300 bg-white shadow-lg">
+                        <input
+                            type="text"
+                            placeholder={placeholder}
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            className="w-full px-6 py-4 focus:outline-none bg-transparent"
+                        />
+                        <button
+                            type="submit"
+                            className="absolute right-2 gradient-bg text-white p-3 rounded-full hover:opacity-90 transition-all duration-300"
+                        >
+                            <i className="fas fa-search"></i>
+                        </button>
+                    </div>
+                </form>
+            );
+        };
+        const RecipeCard = ({ recipe, index }) => {
+            const handleClick = () => {
+                window.location.hash = `#/recipe/${recipe.id}`;
+            };
+            const renderStars = (rating) => {
+                const stars = [];
+                for (let i = 1; i <= 5; i++) {
+                    stars.push(
+                        <i 
+                            key={i}
+                            className={`fas fa-star ${i <= Math.round(rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                        ></i>
+                    );
+                }
+                return stars;
+            };
+            return (
+                <div onClick={handleClick} className="cursor-pointer stagger-item" style={{animationDelay: `${index * 0.1}s`}}>
+                    <div className="bg-white rounded-2xl overflow-hidden shadow-md card-hover h-full flex flex-col recipe-card">
+                        <div className="relative overflow-hidden">
+                            <img 
+                                src={recipe.image} 
+                                alt={recipe.title}
+                                className="w-full h-48 object-cover recipe-image"
+                            />
+                            <div className="absolute top-3 right-3 bg-white text-green-600 text-xs px-3 py-1 rounded-full font-semibold shadow-md">
+                                {recipe.category}
+                            </div>
+                            <div className="absolute bottom-3 left-3 bg-black bg-opacity-60 text-white text-xs px-3 py-1 rounded-full">
+                                <i className="fas fa-clock mr-1"></i> {recipe.cookingTime} mins
+                            </div>
+                        </div>
+                        <div className="p-5 flex-grow flex flex-col">
+                            <h3 className="font-bold text-lg mb-2 text-gray-800">{recipe.title}</h3>
+                            <div className="flex items-center mb-3">
+                                {renderStars(recipe.rating)}
+                                <span className="text-gray-500 text-sm ml-2">({recipe.rating})</span>
+                            </div>
+                            <div className="mt-auto flex justify-between items-center">
+                                <span className={`text-xs font-semibold px-3 py-1 rounded-full ${
+                                    recipe.difficulty === 'Easy' ? 'bg-green-100 text-green-800' :
+                                    recipe.difficulty === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
+                                    'bg-red-100 text-red-800'
+                                }`}>
+                                    {recipe.difficulty}
+                                </span>
+                                <button className="text-green-500 hover:text-green-600 text-sm font-semibold flex items-center">
+                                    View Recipe <i className="fas fa-arrow-right ml-2 text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const RecipeList = ({ recipes }) => {
+            if (recipes.length === 0) {
+                return (
+                    <div className="text-center py-12 slide-up">
+                        <i className="fas fa-search fa-3x text-gray-300 mb-4"></i>
+                        <h2 className="text-2xl font-bold text-gray-800 mb-2">No recipes found</h2>
+                        <p className="text-gray-600">Try adjusting your search criteria or browse all categories</p>
+                    </div>
+                );
+            }
+            return (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    {recipes.map((recipe, index) => (
+                        <RecipeCard key={recipe.id} recipe={recipe} index={index} />
+                    ))}
+                </div>
+            );
+        };
+        const Pagination = ({ currentPage, totalPages, onPageChange }) => {
+            const pages = [];
+            const maxVisiblePages = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisiblePages / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisiblePages - 1);
+            if (endPage - startPage + 1 < maxVisiblePages) {
+                startPage = Math.max(1, endPage - maxVisiblePages + 1);
+            }
+            for (let i = startPage; i <= endPage; i++) {
+                pages.push(i);
+            }
+            return (
+                <div className="flex justify-center mt-8 space-x-2 slide-up">
+                    <button
+                        onClick={() => onPageChange(currentPage - 1)}
+                        disabled={currentPage === 1}
+                        className={`px-4 py-2 rounded-full flex items-center ${currentPage === 1 ? 'bg-gray-100 text-gray-400' : 'gradient-bg text-white hover:opacity-90'}`}
+                    >
+                        <i className="fas fa-chevron-left mr-1 text-xs"></i> Previous
+                    </button>    
+                    {startPage > 1 && (
+                        <>
+                            <button
+                                onClick={() => onPageChange(1)}
+                                className={`px-4 py-2 rounded-full ${currentPage === 1 ? 'gradient-bg text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                            >
+                                1
+                            </button>
+                            {startPage > 2 && <span className="px-2 py-2">...</span>}
+                        </>
+                    )}
+                    {pages.map(page => (
+                        <button
+                            key={page}
+                            onClick={() => onPageChange(page)}
+                            className={`px-4 py-2 rounded-full ${currentPage === page ? 'gradient-bg text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                        >
+                            {page}
+                        </button>
+                    ))}
+                    {endPage < totalPages && (
+                        <>
+                            {endPage < totalPages - 1 && <span className="px-2 py-2">...</span>}
+                            <button
+                                onClick={() => onPageChange(totalPages)}
+                                className={`px-4 py-2 rounded-full ${currentPage === totalPages ? 'gradient-bg text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}`}
+                            >
+                                {totalPages}
+                            </button>
+                        </>
+                    )} 
+                    <button
+                        onClick={() => onPageChange(currentPage + 1)}
+                        disabled={currentPage === totalPages}
+                        className={`px-4 py-2 rounded-full flex items-center ${currentPage === totalPages ? 'bg-gray-100 text-gray-400' : 'gradient-bg text-white hover:opacity-90'}`}
+                    >
+                        Next <i className="fas fa-chevron-right ml-1 text-xs"></i>
+                    </button>
+                </div>
+            );
+        };
+        const VideoPlayer = ({ videoId, title }) => {
+            const [showVideo, setShowVideo] = useState(false);
+            if (!videoId) return null;
+            return (
+                <div className="my-8">
+                    <h2 className="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                        <i className="fas fa-play-circle text-red-500 mr-2"></i> Video Tutorial
+                    </h2>           
+                    {showVideo ? (
+                        <div className="video-container">
+                            <iframe 
+                                src={`https://www.youtube.com/embed/${videoId}`} 
+                                title={title}
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowFullScreen
+                            ></iframe>
+                        </div>
+                    ) : (
+                        <div className="relative rounded-2xl overflow-hidden cursor-pointer" onClick={() => setShowVideo(true)}>
+                            <img 
+                                src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`} 
+                                alt={title}
+                                className="w-full h-64 object-cover"
+                            />
+                            <div className="video-play-button">
+                                <i className="fas fa-play"></i>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+        const RecipeDetails = ({ recipeId, onBack }) => {
+            const [recipe, setRecipe] = useState(null);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+            const [activeTab, setActiveTab] = useState('ingredients');
+            useEffect(() => {
+                setLoading(true);
+                setTimeout(() => {
+                    const foundRecipe = allRecipes.find(r => r.id === parseInt(recipeId));
+                    if (foundRecipe) {
+                        setRecipe(foundRecipe);
+                        setError(null);
+                    } else {
+                        setError('Recipe not found');
+                    }
+                    setLoading(false);
+                }, 500);
+            }, [recipeId]);
+            const renderStars = (rating) => {
+                const stars = [];
+                for (let i = 1; i <= 5; i++) {
+                    stars.push(
+                        <i 
+                            key={i}
+                            className={`fas fa-star ${i <= Math.round(rating) ? 'text-yellow-400' : 'text-gray-300'}`}
+                        ></i>
+                    );
+                }
+                return stars;
+            };
+            if (loading) {
+                return (
+                    <div className="flex justify-center items-center h-64">
+                        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500"></div>
+                    </div>
+                );
+            }
+            if (error) {
+                return (
+                    <div className="text-center py-12 slide-up">
+                        <i className="fas fa-exclamation-circle text-4xl text-red-500 mb-4"></i>
+                        <h2 className="text-2xl font-bold text-gray-800 mb-4">Error</h2>
+                        <p className="text-gray-600 mb-6">{error}</p>
+                        <button onClick={onBack} className="inline-flex items-center px-4 py-2 gradient-bg text-white rounded-full hover:opacity-90 transition-all duration-300">
+                            <i className="fas fa-arrow-left mr-2"></i> Back to Recipes
+                        </button>
+                    </div>
+                );
+            }
+            return (
+                <div className="max-w-4xl mx-auto fade-in">
+                    <button onClick={onBack} className="inline-flex items-center text-green-500 hover:text-green-600 mb-6 transition-colors duration-300">
+                        <i className="fas fa-arrow-left mr-2"></i> Back to Recipes
+                    </button>
+                    
+                    <div className="bg-white rounded-2xl shadow-md overflow-hidden glass-effect">
+                        <div className="relative">
+                            <img 
+                                src={recipe.image} 
+                                alt={recipe.title}
+                                className="w-full h-64 md:h-80 object-cover"
+                            />
+                            <div className="absolute top-4 right-4 bg-white text-green-600 text-sm px-3 py-1 rounded-full font-semibold shadow-md">
+                                {recipe.category}
+                            </div>
+                        </div>   
+                        <div className="p-6">
+                            <div className="flex flex-wrap items-center justify-between mb-4">
+                                <div className="flex items-center space-x-4">
+                                    <span className={`text-sm font-semibold px-3 py-1 rounded-full ${
+                                        recipe.difficulty === 'Easy' ? 'bg-green-100 text-green-800' :
+                                        recipe.difficulty === 'Medium' ? 'bg-yellow-100 text-yellow-800' :
+                                        'bg-red-100 text-red-800'
+                                    }`}>
+                                        {recipe.difficulty}
+                                    </span>
+                                    <span className="text-gray-600 text-sm"><i className="fas fa-clock mr-1"></i> {recipe.cookingTime} mins</span>
+                                    <span className="text-gray-600 text-sm"><i className="fas fa-fire mr-1"></i> {recipe.calories} cal</span>
+                                </div>
+                                <div className="flex items-center">
+                                    {renderStars(recipe.rating)}
+                                    <span className="text-gray-500 text-sm ml-2">({recipe.rating})</span>
+                                </div>
+                            </div> 
+                            <h1 className="text-3xl font-bold text-gray-800 mb-4 font-display">{recipe.title}</h1>                            
+                            <div className="mb-6 p-4 bg-green-50 rounded-lg">
+                                <h3 className="font-semibold mb-2">Nutrition Information (per serving)</h3>
+                                <div className="grid grid-cols-3 gap-4 mt-4">
+                                    <div className="text-center">
+                                        <div className="text-lg font-semibold text-green-600">{recipe.nutrition.carbs}g</div>
+                                        <div className="text-xs text-gray-500">Carbs</div>
+                                        <div className="nutrition-bar mt-1">
+                                            <div className="nutrition-fill carbs-fill" style={{width: `${recipe.nutrition.carbs}%`}}></div>
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <div className="text-lg font-semibold text-blue-600">{recipe.nutrition.protein}g</div>
+                                        <div className="text-xs text-gray-500">Protein</div>
+                                        <div className="nutrition-bar mt-1">
+                                            <div className="nutrition-fill protein-fill" style={{width: `${recipe.nutrition.protein}%`}}></div>
+                                        </div>
+                                    </div>
+                                    <div className="text-center">
+                                        <div className="text-lg font-semibold text-yellow-600">{recipe.nutrition.fat}g</div>
+                                        <div className="text-xs text-gray-500">Fat</div>
+                                        <div className="nutrition-bar mt-1">
+                                            <div className="nutrition-fill fat-fill" style={{width: `${recipe.nutrition.fat}%`}}></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>       
+                            <VideoPlayer videoId={recipe.videoId} title={recipe.title} />
+                            <div className="flex border-b mb-6">
+                                <button 
+                                    className={`px-4 py-2 font-semibold ${activeTab === 'ingredients' ? 'text-green-500 border-b-2 border-green-500' : 'text-gray-500'}`}
+                                    onClick={() => setActiveTab('ingredients')}
+                                >
+                                    Ingredients
+                                </button>
+                                <button 
+                                    className={`px-4 py-2 font-semibold ${activeTab === 'instructions' ? 'text-green-500 border-b-2 border-green-500' : 'text-gray-500'}`}
+                                    onClick={() => setActiveTab('instructions')}
+                                >
+                                    Instructions
+                                </button>
+                            </div>
+                            {activeTab === 'ingredients' ? (
+                                <div className="grid md:grid-cols-2 gap-8">
+                                    <div>
+                                        <h2 className="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                            <i className="fas fa-list-ul text-green-500 mr-2"></i> Ingredients
+                                        </h2>
+                                        <ul className="ingredient-list space-y-2">
+                                            {recipe.ingredients.map((ingredient, index) => (
+                                                <li key={index} className="text-gray-600">{ingredient}</li>
+                                            ))}
+                                        </ul>
+                                    </div>
+                                    <div>
+                                        <h2 className="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                            <i className="fas fa-utensils text-green-500 mr-2"></i> Kitchen Tools
+                                        </h2>
+                                        <ul className="ingredient-list space-y-2">
+                                            <li className="text-gray-600">Chef's knife</li>
+                                            <li className="text-gray-600">Cutting board</li>
+                                            <li className="text-gray-600">Mixing bowls</li>
+                                            <li className="text-gray-600">Measuring cups/spoons</li>
+                                            <li className="text-gray-600">Baking sheet</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div>
+                                    <h2 className="text-xl font-semibold text-gray-800 mb-3 flex items-center">
+                                        <i className="fas fa-mortar-pestle text-green-500 mr-2"></i> Instructions
+                                    </h2>
+                                    <ol className="instruction-list space-y-3">
+                                        {recipe.instructions.map((instruction, index) => (
+                                            <li key={index} className="text-gray-600">{instruction}</li>
+                                        ))}
+                                    </ol>
+                                </div>
+                            )} 
+                            <div className="mt-8 pt-6 border-t">
+                                <h3 className="text-lg font-semibold mb-3">Chef's Tips</h3>
+                                <div className="bg-yellow-50 p-4 rounded-lg">
+                                    <p className="text-gray-700">For best results, make sure all ingredients are at room temperature before starting. This helps with even cooking and better flavor integration.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const Home = ({ onViewRecipe }) => {
+            const [recipes, setRecipes] = useState(allRecipes);
+            const [filteredRecipes, setFilteredRecipes] = useState(allRecipes);
+            const [currentPage, setCurrentPage] = useState(1);
+            const [loading, setLoading] = useState(false);
+            const [error, setError] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+            const [selectedCategory, setSelectedCategory] = useState('All');
+            const [sortBy, setSortBy] = useState('name');  
+            const categories = ['All', ...new Set(allRecipes.map(recipe => recipe.category))];
+            const recipesPerPage = 6;
+            const totalPages = Math.ceil(filteredRecipes.length / recipesPerPage);
+            const currentRecipes = filteredRecipes.slice(
+                (currentPage - 1) * recipesPerPage,
+                currentPage * recipesPerPage
+            );
+            useEffect(() => {
+                const timer = setTimeout(() => {
+                    const items = document.querySelectorAll('.stagger-item');
+                    items.forEach((item, index) => {
+                        item.style.animation = `slideUp 0.5s ease-out ${index * 0.1}s forwards`;
+                    });
+                }, 100);
+                return () => clearTimeout(timer);
+            }, [currentRecipes]);
+            const filterRecipes = () => {
+                let filtered = allRecipes;
+                if (selectedCategory !== 'All') {
+                    filtered = filtered.filter(recipe => recipe.category === selectedCategory);
+                }
+                if (searchQuery.trim()) {
+                    filtered = filtered.filter(recipe => 
+                        recipe.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        recipe.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                        recipe.ingredients.some(ing => ing.toLowerCase().includes(searchQuery.toLowerCase()))
+                    );
+                }
+                switch(sortBy) {
+                    case 'time':
+                        filtered.sort((a, b) => a.cookingTime - b.cookingTime);
+                        break;
+                    case 'rating':
+                        filtered.sort((a, b) => b.rating - a.rating);
+                        break;
+                    case 'calories':
+                        filtered.sort((a, b) => a.calories - b.calories);
+                        break;
+                    default:
+                        filtered.sort((a, b) => a.title.localeCompare(b.title));
+                }   
+                return filtered;
+            };
+            useEffect(() => {
+                setLoading(true);
+                setTimeout(() => {
+                    try {
+                        const filtered = filterRecipes();
+                        setFilteredRecipes(filtered);
+                        setCurrentPage(1);
+                        setError(null);
+                    } catch (err) {
+                        setError('Failed to filter recipes');
+                    } finally {
+                        setLoading(false);
+                    }
+                }, 300);
+            }, [searchQuery, selectedCategory, sortBy]);
+            const handleSearch = (query) => {
+                setSearchQuery(query);
+            };
+            const handleCategoryFilter = (category) => {
+                setSelectedCategory(category);
+            };
+            const handleSortChange = (sortType) => {
+                setSortBy(sortType);
+            };
+            const handlePageChange = (page) => {
+                setCurrentPage(page);
+                window.scrollTo(0, 0);
+            };
+            return (
+                <div className="container mx-auto px-4 py-8">
+                    <header className="text-center mb-12 slide-up">
+                        <h1 className="text-5xl font-bold text-gray-800 mb-4 font-display feature-highlight">Culinary Compass</h1>
+                        <p className="text-gray-600 max-w-2xl mx-auto text-lg">
+                            Discover delicious recipes from around the world. Search by ingredient, category, or cooking time.
+                        </p>
+                    </header>
+                    <div className="slide-up">
+                        <SearchBar placeholder="Search for recipes..." onSearch={handleSearch} value={searchQuery} />
+                    </div>
+                    <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 slide-up">
+                        <div>
+                            <h2 className="text-lg font-semibold text-gray-800 mb-2">Categories</h2>
+                            <div className="flex flex-wrap gap-2">
+                                {categories.map(category => (
+                                    <button
+                                        key={category}
+                                        onClick={() => handleCategoryFilter(category)}
+                                        className={`category-filter px-4 py-2 rounded-full ${selectedCategory === category ? 'gradient-bg text-white' : 'bg-white text-gray-700 hover:bg-gray-50 shadow-sm'}`}
+                                    >
+                                        {category}
+                                    </button>
+                                ))}
+                            </div>
+                        </div> 
+                        <div>
+                            <h2 className="text-lg font-semibold text-gray-800 mb-2">Sort by</h2>
+                            <select 
+                                value={sortBy} 
+                                onChange={(e) => handleSortChange(e.target.value)}
+                                className="px-4 py-2 rounded-full bg-white border border-gray-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-green-500"
+                            >
+                                <option value="name">Name</option>
+                                <option value="time">Cooking Time</option>
+                                <option value="rating">Rating</option>
+                                <option value="calories">Calories</option>
+                            </select>
+                        </div>
+                    </div>                   
+                    {error && (
+                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-xl relative mb-6 text-center slide-up">
+                            <i className="fas fa-exclamation-circle mr-2"></i> {error}
+                        </div>
+                    )}         
+                    {loading ? (
+                        <div className="flex justify-center items-center h-64">
+                            <div className="loading-pulse bg-green-500 rounded-full h-12 w-12"></div>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="flex justify-between items-center mb-6 slide-up">
+                                <h2 className="text-2xl font-bold text-gray-800">
+                                    {selectedCategory === 'All' ? 'All Recipes' : selectedCategory + ' Recipes'} 
+                                    <span className="text-green-500"> ({filteredRecipes.length})</span>
+                                </h2>
+                                <div className="text-sm text-gray-600">
+                                    Page {currentPage} of {totalPages}
+                                </div>
+                            </div>
+                            <RecipeList recipes={currentRecipes} onViewRecipe={onViewRecipe} />              
+                            {totalPages > 1 && (
+                                <Pagination 
+                                    currentPage={currentPage} 
+                                    totalPages={totalPages} 
+                                    onPageChange={handlePageChange} 
+                                />
+                            )}
+                        </>
+                    )}
+                </div>
+            );
+        };
+        const Auth = ({ onLogin, onBack }) => {
+            const [activeTab, setActiveTab] = useState('login');
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                password: '',
+                confirmPassword: ''
+            });
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (activeTab === 'signup' && formData.password !== formData.confirmPassword) {
+                    alert("Passwords don't match!");
+                    return;
+                }
+                onLogin(formData.name || formData.email);
+            };
+            return (
+                <div className="min-h-screen flex items-center justify-center px-4 py-12">
+                    <div className="max-w-md w-full">
+                        <button onClick={onBack} className="inline-flex items-center text-green-500 hover:text-green-600 mb-6 transition-colors duration-300">
+                            <i className="fas fa-arrow-left mr-2"></i> Back to Home
+                        </button> 
+                        <div className="auth-form">
+                            <div className="flex border-b">
+                                <div 
+                                    className={`form-tab flex-1 ${activeTab === 'login' ? 'active' : ''}`}
+                                    onClick={() => setActiveTab('login')}
+                                >
+                                    Login
+                                </div>
+                                <div 
+                                    className={`form-tab flex-1 ${activeTab === 'signup' ? 'active' : 'text-gray-600'}`}
+                                    onClick={() => setActiveTab('signup')}
+                                >
+                                    Sign Up
+                                </div>
+                            </div>
+                            <div className="p-6">
+                                <h2 className="text-2xl font-bold text-center mb-6">
+                                    {activeTab === 'login' ? 'Login to Your Account' : 'Create an Account'}
+                                </h2>
+                                <form onSubmit={handleSubmit}>
+                                    {activeTab === 'signup' && (
+                                        <div className="mb-4">
+                                            <label className="block text-gray-700 mb-2" htmlFor="name">Full Name</label>
+                                            <input
+                                                type="text"
+                                                id="name"
+                                                name="name"
+                                                value={formData.name}
+                                                onChange={handleInputChange}
+                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                                required
+                                            />
+                                        </div>
+                                    )}
+                                    <div className="mb-4">
+                                        <label className="block text-gray-700 mb-2" htmlFor="email">Email Address</label>
+                                        <input
+                                            type="email"
+                                            id="email"
+                                            name="email"
+                                            value={formData.email}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        />
+                                    </div>
+                                    <div className="mb-4">
+                                        <label className="block text-gray-700 mb-2" htmlFor="password">Password</label>
+                                        <input
+                                            type="password"
+                                            id="password"
+                                            name="password"
+                                            value={formData.password}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        />
+                                    </div>
+                                    {activeTab === 'signup' && (
+                                        <div className="mb-6">
+                                            <label className="block text-gray-700 mb-2" htmlFor="confirmPassword">Confirm Password</label>
+                                            <input
+                                                type="password"
+                                                id="confirmPassword"
+                                                name="confirmPassword"
+                                                value={formData.confirmPassword}
+                                                onChange={handleInputChange}
+                                                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                                required
+                                            />
+                                        </div>
+                                    )}
+                                    
+                                    <button
+                                        type="submit"
+                                        className="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity duration-300"
+                                    >
+                                        {activeTab === 'login' ? 'Login' : 'Create Account'}
+                                    </button>
+                                </form>
+                                <div className="mt-6">
+                                    <div className="relative flex items-center">
+                                        <div className="flex-grow border-t border-gray-300"></div>
+                                        <span className="flex-shrink mx-4 text-gray-600">Or continue with</span>
+                                        <div className="flex-grow border-t border-gray-300"></div>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4 mt-4">
+                                        <div className="social-login">
+                                            <i className="fab fa-google text-red-500 mr-2"></i> Google
+                                        </div>
+                                        <div className="social-login">
+                                            <i className="fab fa-facebook text-blue-600 mr-2"></i> Facebook
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const About = ({ onBack }) => {
+            return (
+                <div className="container mx-auto px-4 py-8 max-w-4xl">
+                    <button onClick={onBack} className="inline-flex items-center text-green-500 hover:text-green-600 mb-6 transition-colors duration-300">
+                        <i className="fas fa-arrow-left mr-2"></i> Back to Home
+                    </button>
+                    <div className="bg-white rounded-2xl shadow-md overflow-hidden glass-effect p-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-6 font-display">About Culinary Compass</h1>
+                        
+                        <div className="prose max-w-none">
+                            <p className="text-lg text-gray-700 mb-6">
+                                Culinary Compass is your ultimate guide to discovering delicious recipes from around the world. 
+                                Our mission is to make cooking accessible and enjoyable for everyone, from beginners to experienced chefs.
+                            </p>
+                            <div className="grid md:grid-cols-2 gap-8 mb-8">
+                                <div>
+                                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Our Story</h2>
+                                    <p className="text-gray-700">
+                                        Founded in 2025 by a team of food enthusiasts, Culinary Compass was born out of a passion for 
+                                        sharing great recipes and cooking techniques. We believe that food brings people together and 
+                                        that everyone should have access to delicious, home-cooked meals.
+                                    </p>
+                                </div>
+                                <div>
+                                    <h2 className="text-xl font-semibold text-gray-800 mb-4">Our Values</h2>
+                                    <ul className="list-disc pl-5 text-gray-700">
+                                        <li>Quality recipes tested by professional chefs</li>
+                                        <li>Clear, easy-to-follow instructions</li>
+                                        <li>Nutritional information for healthy choices</li>
+                                        <li>Respect for diverse culinary traditions</li>
+                                        <li>Sustainability and ethical sourcing</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <h2 className="text-xl font-semibold text-gray-800 mb-4">Meet Our Team</h2>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                                <div className="text-center">
+                                    <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
+                                        <i className="fas fa-user text-3xl text-gray-400"></i>
+                                    </div>
+                                    <h3 className="font-semibold">Renuka</h3>
+                                    <p className="text-gray-600">Executive Chef</p>
+                                </div>
+                                <div className="text-center">
+                                    <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
+                                        <i className="fas fa-user text-3xl text-gray-400"></i>
+                                    </div>
+                                    <h3 className="font-semibold">Boopathy</h3>
+                                    <p className="text-gray-600">Nutritionist</p>
+                                </div>
+                                <div className="text-center">
+                                    <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
+                                        <i className="fas fa-user text-3xl text-gray-400"></i>
+                                    </div>
+                                    <h3 className="font-semibold">Sindhu</h3>
+                                    <p className="text-gray-600">Food Photographer</p>
+                                </div>
+                            </div>
+                            <h2 className="text-xl font-semibold text-gray-800 mb-4">Contact Us</h2>
+                            <p className="text-gray-700 mb-6">
+                                Have questions or suggestions? We'd love to hear from you! Reach out to us at{" "}
+                                <a href="mailto:hello@culinarycompass.com" className="text-green-500 hover:underline">hello@culinarycompass.com</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const Contact = ({ onBack }) => {
+            const [formData, setFormData] = useState({
+                name: '',
+                email: '',
+                subject: '',
+                message: ''
+            });
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                alert("Thank you for your message! We'll get back to you soon.");
+                setFormData({
+                    name: '',
+                    email: '',
+                    subject: '',
+                    message: ''
+                });
+            };
+            return (
+                <div className="container mx-auto px-4 py-8 max-w-4xl">
+                    <button onClick={onBack} className="inline-flex items-center text-green-500 hover:text-green-600 mb-6 transition-colors duration-300">
+                        <i className="fas fa-arrow-left mr-2"></i> Back to Home
+                    </button>
+                    <div className="bg-white rounded-2xl shadow-md overflow-hidden glass-effect p-8">
+                        <h1 className="text-3xl font-bold text-gray-800 mb-6 font-display">Contact Us</h1>
+                        <div className="grid md:grid-cols-2 gap-8 mb-8">
+                            <div>
+                                <h2 className="text-xl font-semibold text-gray-800 mb-4">Get in Touch</h2>
+                                <p className="text-gray-700 mb-6">
+                                    Have questions, suggestions, or feedback? We'd love to hear from you! 
+                                    Fill out the form and our team will get back to you as soon as possible.
+                                </p>
+                                
+                                <div className="space-y-4">
+                                    <div className="flex items-start">
+                                        <div className="w-10 h-10 gradient-bg rounded-full flex items-center justify-center mr-4">
+                                            <i className="fas fa-map-marker-alt text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h3 className="font-semibold">Address</h3>
+                                            <p className="text-gray-600">123 Food Street, Culinary City, Erode</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex items-start">
+                                        <div className="w-10 h-10 gradient-bg rounded-full flex items-center justify-center mr-4">
+                                            <i className="fas fa-phone text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h3 className="font-semibold">Phone</h3>
+                                            <p className="text-gray-600">+91 9025593633</p>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="flex items-start">
+                                        <div className="w-10 h-10 gradient-bg rounded-full flex items-center justify-center mr-4">
+                                            <i className="fas fa-envelope text-white"></i>
+                                        </div>
+                                        <div>
+                                            <h3 className="font-semibold">Email</h3>
+                                            <p className="text-gray-600">hello@culinarycompass.com</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <form onSubmit={handleSubmit}>
+                                    <div className="mb-4">
+                                        <label className="block text-gray-700 mb-2" htmlFor="name">Your Name</label>
+                                        <input
+                                            type="text"
+                                            id="name"
+                                            name="name"
+                                            value={formData.name}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        />
+                                    </div>
+                                    
+                                    <div className="mb-4">
+                                        <label className="block text-gray-700 mb-2" htmlFor="email">Email Address</label>
+                                        <input
+                                            type="email"
+                                            id="email"
+                                            name="email"
+                                            value={formData.email}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        />
+                                    </div>
+                                    
+                                    <div className="mb-4">
+                                        <label className="block text-gray-700 mb-2" htmlFor="subject">Subject</label>
+                                        <input
+                                            type="text"
+                                            id="subject"
+                                            name="subject"
+                                            value={formData.subject}
+                                            onChange={handleInputChange}
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        />
+                                    </div>
+                                    
+                                    <div className="mb-6">
+                                        <label className="block text-gray-700 mb-2" htmlFor="message">Message</label>
+                                        <textarea
+                                            id="message"
+                                            name="message"
+                                            value={formData.message}
+                                            onChange={handleInputChange}
+                                            rows="5"
+                                            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500"
+                                            required
+                                        ></textarea>
+                                    </div>
+                                    
+                                    <button
+                                        type="submit"
+                                        className="w-full gradient-bg text-white py-3 rounded-lg font-semibold hover:opacity-90 transition-opacity duration-300"
+                                    >
+                                        Send Message
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const Header = ({ onHome, currentView, user, onLogout, onShowAuth, onShowAbout, onShowContact }) => {
+            return (
+                <header className="bg-white shadow-sm sticky top-0 z-10 glass-effect">
+                    <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+                        <button onClick={onHome} className="flex items-center focus:outline-none">
+                            <i className="fas fa-utensils text-green-500 text-2xl"></i>
+                            <span className="ml-2 text-xl font-bold text-gray-800 font-display">Culinary Compass</span>
+                        </button>                        
+                        <nav className="hidden md:flex items-center space-x-6">
+                            <button onClick={onHome} className={`${currentView === 'home' ? 'text-green-500' : 'text-gray-600'} hover:text-green-500 transition-colors duration-300`}>
+                                Recipes
+                            </button>
+                            <button onClick={onShowAbout} className={`${currentView === 'about' ? 'text-green-500' : 'text-gray-600'} hover:text-green-500 transition-colors duration-300`}>
+                                About
+                            </button>
+                            <button onClick={onShowContact} className={`${currentView === 'contact' ? 'text-green-500' : 'text-gray-600'} hover:text-green-500 transition-colors duration-300`}>
+                                Contact
+                            </button>
+                            
+                            {user ? (
+                                <div className="flex items-center space-x-4">
+                                    <span className="text-gray-700">Hello, {user}</span>
+                                    <button onClick={onLogout} className="px-4 py-2 bg-gray-100 text-gray-700 rounded-full hover:bg-gray-200 transition-colors duration-300">
+                                        Logout
+                                    </button>
+                                </div>
+                            ) : (
+                                <button onClick={onShowAuth} className="px-4 py-2 gradient-bg text-white rounded-full hover:opacity-90 transition-opacity duration-300">
+                                    Login
+                                </button>
+                            )}
+                        </nav>
+                        <button className="md:hidden text-gray-600">
+                            <i className="fas fa-bars text-xl"></i>
+                        </button>
+                    </div>
+                </header>
+            );
+        };
+        const Footer = () => {
+            return (
+                <footer className="bg-gray-800 text-white py-12 mt-12">
+                    <div className="container mx-auto px-4">
+                        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
+                            <div>
+                                <h3 className="text-xl font-bold mb-4 font-display">Culinary Compass</h3>
+                                <p className="text-gray-400">Discover and share delicious recipes from around the world.</p>
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Explore</h3>
+                                <ul className="space-y-2">
+                                    <li><a href="#recipes" className="text-gray-400 hover:text-white transition-colors duration-300">Categories</a></li>
+                                    <li><a href="#popular" className="text-gray-400 hover:text-white transition-colors duration-300">Popular Recipes</a></li>
+                                    <li><a href="#seasonal" className="text-gray-400 hover:text-white transition-colors duration-300">Seasonal Specials</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Company</h3>
+                                <ul className="space-y-2">
+                                    <li><a href="#about" className="text-gray-400 hover:text-white transition-colors duration-300">About Us</a></li>
+                                    <li><a href="#contact" className="text-gray-400 hover:text-white transition-colors duration-300">Contact</a></li>
+                                    <li><a href="#privacy" className="text-gray-400 hover:text-white transition-colors duration-300">Privacy Policy</a></li>
+                                </ul>
+                            </div>
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Connect With Us</h3>
+                                <div className="flex space-x-4">
+                                    <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300 text-xl"><i className="fab fa-facebook-f"></i></a>
+                                    <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300 text-xl"><i className="fab fa-instagram"></i></a>
+                                    <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300 text-xl"><i className="fab fa-pinterest"></i></a>
+                                    <a href="#" className="text-gray-400 hover:text-white transition-colors duration-300 text-xl"><i className="fab fa-twitter"></i></a>
+                                </div>
+                                <div className="mt-4">
+                                    <p className="text-gray-400">Subscribe to our newsletter</p>
+                                    <div className="mt-2 flex">
+                                        <input type="email" placeholder="Your email" className="px-3 py-2 bg-gray-700 text-white rounded-l focus:outline-none w-full" />
+                                        <button className="gradient-bg text-white px-4 py-2 rounded-r hover:opacity-90 transition-opacity duration-300">
+                                            <i className="fas fa-paper-plane"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="border-t border-gray-700 mt-8 pt-6 text-center text-gray-400">
+                            <p>&copy; {new Date().getFullYear()} Culinary Compass. All rights reserved.</p>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+        const HeroSection = ({ onExploreRecipes }) => {
+            return (
+                <div className="hero-pattern text-white py-16 md:py-24 relative overflow-hidden">
+                    <div className="absolute inset-0 bg-black opacity-20"></div>
+                    <div className="container mx-auto px-4 relative z-10">
+                        <div className="max-w-3xl mx-auto text-center">
+                            <h1 className="text-4xl md:text-5xl font-bold mb-4 font-display">Discover Culinary Excellence</h1>
+                            <p className="text-xl mb-8">Explore our collection of hand-picked recipes from professional chefs around the world</p>
+                            <div className="floating-action">
+                                <button onClick={onExploreRecipes} className="inline-flex items-center px-6 py-3 bg-white text-green-600 rounded-full font-semibold hover:bg-gray-100 transition-colors duration-300">
+                                    <i className="fas fa-utensils mr-2"></i> Explore Recipes
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const FeaturesSection = () => {
+            const features = [
+                {
+                    icon: "fa-clock",
+                    title: "Quick Recipes",
+                    description: "Find meals that fit your schedule with our time filters"
+                },
+                {
+                    icon: "fa-heart",
+                    title: "Healthy Options",
+                    description: "Discover nutritious recipes for a balanced lifestyle"
+                },
+                {
+                    icon: "fa-globe",
+                    title: "Global Cuisine",
+                    description: "Explore dishes from cultures around the world"
+                },
+                {
+                    icon: "fa-star",
+                    title: "Chef Curated",
+                    description: "Recipes selected by professional chefs"
+                }
+            ];
+
+            return (
+                <div className="py-16 bg-white">
+                    <div className="container mx-auto px-4">
+                        <h2 className="text-3xl font-bold text-center mb-12 font-display feature-highlight">Why Choose Culinary Compass?</h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            {features.map((feature, index) => (
+                                <div key={index} className="text-center p-6 rounded-2xl bg-gray-50 hover:bg-green-50 transition-colors duration-300">
+                                    <div className="w-16 h-16 gradient-bg rounded-full flex items-center justify-center mx-auto mb-4">
+                                        <i className={`fas ${feature.icon} text-white text-2xl`}></i>
+                                    </div>
+                                    <h3 className="text-xl font-semibold mb-2">{feature.title}</h3>
+                                    <p className="text-gray-600">{feature.description}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+        const App = () => {
+            const [currentView, setCurrentView] = useState('home');
+            const [selectedRecipeId, setSelectedRecipeId] = useState(null);
+            const [user, setUser] = useState(null);
+            useEffect(() => {
+                const handleHashChange = () => {
+                    const hash = window.location.hash;
+                    if (hash.startsWith('#/recipe/')) {
+                        const id = hash.split('/').pop();
+                        setSelectedRecipeId(id);
+                        setCurrentView('recipe');
+                    } else if (hash === '#/auth') {
+                        setCurrentView('auth');
+                    } else if (hash === '#/about') {
+                        setCurrentView('about');
+                    } else if (hash === '#/contact') {
+                        setCurrentView('contact');
+                    } else {
+                        setCurrentView('home');
+                        setSelectedRecipeId(null);
+                        window.scrollTo(0, 0);
+                    }
+                };
+                handleHashChange();
+                window.addEventListener('hashchange', handleHashChange);
+                return () => window.removeEventListener('hashchange', handleHashChange);
+            }, []);
+
+            const handleViewRecipe = (id) => {
+                setSelectedRecipeId(id);
+                setCurrentView('recipe');
+                window.location.hash = `#/recipe/${id}`;
+            };
+
+            const handleBackToHome = () => {
+                setCurrentView('home');
+                setSelectedRecipeId(null);
+                window.location.hash = '';
+                window.scrollTo(0, 0);
+            };
+
+            const handleLogin = (username) => {
+                setUser(username);
+                setCurrentView('home');
+                window.location.hash = '';
+            };
+
+            const handleLogout = () => {
+                setUser(null);
+            };
+
+            const handleShowAuth = () => {
+                setCurrentView('auth');
+                window.location.hash = '#/auth';
+            };
+
+            const handleShowAbout = () => {
+                setCurrentView('about');
+                window.location.hash = '#/about';
+            };
+
+            const handleShowContact = () => {
+                setCurrentView('contact');
+                window.location.hash = '#/contact';
+            };
+            const handleExploreRecipes = () => {
+                const recipesSection = document.getElementById('recipes');
+                if (recipesSection) {
+                    recipesSection.scrollIntoView({ behavior: 'smooth' });
+                }
+            };
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <Header 
+                        onHome={handleBackToHome} 
+                        currentView={currentView}
+                        user={user}
+                        onLogout={handleLogout}
+                        onShowAuth={handleShowAuth}
+                        onShowAbout={handleShowAbout}
+                        onShowContact={handleShowContact}
+                    />
+                    {currentView === 'home' ? (
+                        <>
+                            <HeroSection onExploreRecipes={handleExploreRecipes} />
+                            <FeaturesSection />
+                            <section id="recipes" className="py-16">
+                                <Home onViewRecipe={handleViewRecipe} />
+                            </section>
+                        </>
+                    ) : currentView === 'recipe' ? (
+                        <main className="flex-grow container mx-auto px-4 py-8">
+                            <RecipeDetails recipeId={selectedRecipeId} onBack={handleBackToHome} />
+                        </main>
+                    ) : currentView === 'auth' ? (
+                        <Auth onLogin={handleLogin} onBack={handleBackToHome} />
+                    ) : currentView === 'about' ? (
+                        <About onBack={handleBackToHome} />
+                    ) : currentView === 'contact' ? (
+                        <Contact onBack={handleBackToHome} />
+                    ) : null}
+                    <Footer />
+                </div>
+            );
+        };
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
